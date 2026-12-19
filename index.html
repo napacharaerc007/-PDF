@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>เครื่องมือ PDF — แยกไฟล์ / รวมไฟล์ / ตัดตามหน้า</title>
+<meta name="claude:search" content="ชุดเครื่องมือ PDF ที่ทำงานในเบราว์เซอร์ทั้งหมด: แยก PDF เป็นหลายไฟล์ตามชื่อไฟล์และจำนวนหน้าที่กรอกเองในตารางบนหน้าเว็บหรือจากตาราง Excel, รวมไฟล์ PDF, ตัดตามช่วงหน้า และปลดล็อก PDF. ผลลัพธ์ดาวน์โหลดเป็นไฟล์ zip.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
@@ -210,7 +211,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         if(r[j]!==undefined){ o[hdr[j]]=r[j]; any=true; }
         else if(defval!==undefined) o[hdr[j]]=defval;
       }
-      if(any) out.push(o);
+      if(any){ Object.defineProperty(o, '__rowNum__', {value:i, enumerable:false}); out.push(o); }
     }
     return out;
   }
@@ -429,6 +430,46 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     color:var(--ink-soft);
     margin-top:5px;
   }
+  /* ---------- เลือกแหล่งรายการ + ตารางกรอกเอง ---------- */
+  .src-toggle{ margin-top:16px; display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+  .src-toggle-label{ font-size:13.5px; font-weight:600; }
+  .src-seg{ display:inline-flex; border:1px solid var(--line-strong); border-radius:var(--radius); overflow:hidden; }
+  .src-opt{ font-family:'Sarabun',sans-serif; font-size:14px; padding:8px 16px; border:0; background:var(--paper-raised); color:var(--ink-soft); cursor:pointer; }
+  .src-opt + .src-opt{ border-left:1px solid var(--line-strong); }
+  .src-opt.on{ background:var(--teal); color:#fff; font-weight:600; }
+  .mode-manual .src-excel{ display:none !important; }
+  .mode-excel .src-manual{ display:none !important; }
+  .mode-manual #splitDropRow{ grid-template-columns:1fr; }
+  .manual-box{ margin-top:18px; border:1px solid var(--line); border-radius:var(--radius); background:#FBFAF6; padding:14px 16px; }
+  .m-sub{ font-size:12.5px; color:var(--ink-soft); margin-left:6px; }
+  .m-tip{ font-size:12.5px; color:var(--ink-soft); margin:8px 0 10px; line-height:1.6; }
+  .m-tip kbd{ font-family:inherit; font-size:11.5px; border:1px solid var(--line-strong); border-bottom-width:2px; border-radius:3px; padding:0 4px; background:#fff; }
+  .m-scroll{ max-height:420px; overflow:auto; border:1px solid var(--line); border-radius:var(--radius); background:#fff; }
+  .mtable{ width:100%; border-collapse:collapse; font-size:14px; }
+  .mtable th{ position:sticky; top:0; background:#F1EDE3; text-align:left; font-size:12.5px; font-weight:600; padding:7px 8px; border-bottom:1px solid var(--line); z-index:1; }
+  .mtable th small{ font-weight:400; color:var(--ink-soft); }
+  .mtable td{ padding:4px 6px; border-bottom:1px solid #EEE9DD; vertical-align:middle; }
+  .mtable .c-no{ width:34px; } .mtable .c-pg{ width:100px; } .mtable .c-rg{ width:150px; } .mtable .c-act{ width:92px; }
+  .mtable td.m-no{ color:var(--ink-soft); font-size:12.5px; text-align:center; }
+  .mtable input[type=text]{ padding:6px 8px; font-size:14px; }
+  .mtable input.m-pages{ text-align:right; }
+  .mtable tr.bad input.need{ border-color:var(--red); background:var(--red-bg); }
+  .m-range{ font-size:13px; color:var(--teal-dark); white-space:nowrap; }
+  .m-range.over{ color:var(--red); font-weight:600; }
+  .m-range.wait, .m-range.err{ color:var(--ink-soft); }
+  .m-range.err{ color:var(--red); }
+  .m-act{ white-space:nowrap; text-align:right; }
+  .m-ib{ border:1px solid transparent; background:transparent; cursor:pointer; font-size:13px; padding:3px 6px; border-radius:3px; color:var(--ink-soft); }
+  .m-ib:hover{ border-color:var(--line-strong); background:#fff; color:var(--ink); }
+  .m-ib.del:hover{ color:var(--red); }
+  .m-actions{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+  .btn.sm{ padding:7px 14px; font-size:13.5px; }
+  .m-note{ font-size:12.5px; color:var(--green); }
+  .m-total{ margin-top:10px; font-size:13.5px; padding:9px 12px; border-radius:var(--radius); background:#fff; border:1px solid var(--line); }
+  .m-total.ok{ background:var(--green-bg); border-color:#BCD5BE; }
+  .m-total.warn{ background:var(--amber-bg); border-color:#DCC79E; }
+  @media (max-width:560px){ .mtable .c-rg{ width:96px; } .mtable .c-act{ width:70px; } }
+
   .example-box{
     margin-top:18px;
     border:1px solid var(--line);
@@ -698,7 +739,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <div class="mode-card split" onclick="goTo('split')">
         <div class="mode-glyph">แยก</div>
         <div class="mode-title">แยกไฟล์ PDF</div>
-        <div class="mode-desc">ตัดไฟล์ PDF หนึ่งไฟล์ออกเป็นหลายไฟล์ย่อย ตามชื่อและจำนวนหน้าที่ระบุไว้ในตาราง Excel</div>
+        <div class="mode-desc">ตัดไฟล์ PDF หนึ่งไฟล์ออกเป็นหลายไฟล์ย่อย ตามชื่อและจำนวนหน้า — กรอกเองบนหน้าเว็บ หรือใช้ตาราง Excel</div>
       </div>
       <div class="mode-card merge" onclick="goTo('merge')">
         <div class="mode-glyph">รวม</div>
@@ -726,33 +767,60 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <div data-view="split">
     <header class="page-head">
       <div class="kicker"><a class="back-link" onclick="goTo('home')">‹ กลับ</a>เครื่องมือ PDF</div>
-      <h1>แยก PDF ตามรายการใน Excel</h1>
-      <p class="lede">อัปโหลดไฟล์ PDF ต้นฉบับและตาราง Excel ที่ระบุชื่อไฟล์กับจำนวนหน้า ระบบจะตัดแบ่งเป็นไฟล์ย่อยให้อัตโนมัติ</p>
+      <h1>แยก PDF ตามชื่อไฟล์และจำนวนหน้า</h1>
+      <p class="lede">เลือกไฟล์ PDF ต้นฉบับ แล้วระบุชื่อไฟล์กับจำนวนหน้า (กรอกเองบนหน้านี้ หรือใช้ตาราง Excel ก็ได้) ระบบจะตัดแบ่งเป็นไฟล์ย่อยให้อัตโนมัติ</p>
     </header>
 
     <div class="card">
       <div class="card-title"><span class="step-num">1</span><h2>เลือกไฟล์</h2></div>
-      <div class="card-sub">ไฟล์ Excel ต้องมีคอลัมน์ชื่อ <code>ชื่อไฟล์</code> และ <code>จำนวนหน้า</code> โดยเรียงลำดับแถวตามลำดับหน้าที่ต้องการตัดจาก PDF (เพิ่มคอลัมน์ <code>ชื่อเรื่อง</code> ได้ถ้าต้องการตั้งชื่อไฟล์ให้มีชื่อเรื่องต่อท้าย)</div>
+      <div class="card-sub src-manual">เลือกไฟล์ PDF ต้นฉบับ แล้วกรอกชื่อไฟล์และจำนวนหน้าที่ต้องการในตารางด้านล่าง เรียงตามลำดับหน้าใน PDF</div>
+<div class="card-sub src-excel">ไฟล์ Excel ต้องมีคอลัมน์ชื่อ <code>ชื่อไฟล์</code> และ <code>จำนวนหน้า</code> โดยเรียงลำดับแถวตามลำดับหน้าที่ต้องการตัดจาก PDF (เพิ่มคอลัมน์ <code>ชื่อเรื่อง</code> ได้ถ้าต้องการตั้งชื่อไฟล์ให้มีชื่อเรื่องต่อท้าย)</div>
+      <div class="src-toggle" id="srcToggle">
+        <span class="src-toggle-label">รายการชื่อไฟล์และจำนวนหน้า มาจาก</span>
+        <div class="src-seg">
+          <button type="button" class="src-opt on" data-src="manual">✍️ กรอกเองบนหน้านี้</button>
+          <button type="button" class="src-opt" data-src="excel">📊 ไฟล์ Excel</button>
+        </div>
+      </div>
 
-      <div class="example-box">
+      <div class="example-box src-excel">
         <img class="example-img" src="data:image/png;base64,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" alt="ตัวอย่างตาราง Excel คอลัมน์ ชื่อไฟล์ และ จำนวนหน้า">
         <div class="example-cap">ตัวอย่างตาราง Excel — คอลัมน์ A คือ <code>ชื่อไฟล์</code> (ไม่ต้องใส่นามสกุล .pdf) คอลัมน์ B คือ <code>จำนวนหน้า</code> ของไฟล์นั้น เรียงแถวตามลำดับหน้าของ PDF ต้นฉบับ</div>
       </div>
 
-      <div class="drop-row">
+      <div class="drop-row" id="splitDropRow">
         <div class="drop" id="dropPdf">
           <input type="file" id="pdfInput" accept="application/pdf">
           <div class="drop-label">ไฟล์ PDF ต้นฉบับ</div>
           <div class="drop-hint">คลิกหรือวางไฟล์ .pdf ที่นี่</div>
           <div class="drop-file" id="pdfFileName"></div>
         </div>
-        <div class="drop" id="dropXlsx">
+        <div class="drop src-excel" id="dropXlsx">
           <input type="file" id="xlsxInput" accept=".xlsx,.xls">
           <div class="drop-label">ไฟล์ Excel รายการ</div>
           <div class="drop-hint">คลิกหรือวางไฟล์ .xlsx ที่นี่</div>
           <div class="drop-file" id="xlsxFileName"></div>
         </div>
       </div>
+      <div class="src-manual manual-box" id="manualBox">
+        <div class="m-head">
+          <div><b>รายการไฟล์ที่ต้องการ</b> <span class="m-sub">เรียงแถวตามลำดับหน้าใน PDF — แถวแรกเริ่มที่หน้า 1</span></div>
+        </div>
+        <div class="m-tip">💡 มีรายการอยู่ใน Excel หรือ Word แล้ว? คัดลอก 2 คอลัมน์ (ชื่อไฟล์ + จำนวนหน้า) แล้วคลิกช่องชื่อไฟล์แถวแรก กด <kbd>Ctrl</kbd>+<kbd>V</kbd> ระบบจะเติมให้ทุกแถว · กด <kbd>Enter</kbd> ในช่องจำนวนหน้าเพื่อขึ้นแถวใหม่</div>
+        <div class="m-scroll">
+          <table class="mtable">
+            <thead><tr><th class="c-no">#</th><th>ชื่อไฟล์ <small>(ไม่ต้องใส่ .pdf)</small></th><th class="c-pg">จำนวนหน้า</th><th class="c-rg">ช่วงหน้าใน PDF</th><th class="c-act"></th></tr></thead>
+            <tbody id="mBody"></tbody>
+          </table>
+        </div>
+        <div class="m-actions">
+          <button type="button" class="btn ghost sm" id="mAdd">+ เพิ่มแถว</button>
+          <button type="button" class="btn ghost sm" id="mClear">ล้างทั้งหมด</button>
+          <span class="m-note" id="mNote"></span>
+        </div>
+        <div class="m-total" id="mTotal"></div>
+      </div>
+
       <div class="upbox" id="splitUpBox" hidden></div>
 
       <div class="field-row" id="sheetRow" style="display:none;">
@@ -772,12 +840,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <div class="card" id="checkCard" style="display:none;">
       <div class="card-title"><span class="step-num">2</span><h2>ตรวจสอบข้อมูล</h2></div>
-      <div class="card-sub">เทียบจำนวนหน้าทั้งหมดใน PDF กับผลรวมจำนวนหน้าที่ระบุใน Excel ก่อนเริ่มตัดไฟล์</div>
+      <div class="card-sub">เทียบจำนวนหน้าทั้งหมดใน PDF กับผลรวมจำนวนหน้าที่ระบุใน<span class="sw-sp"> </span><span class="sw">Excel</span> ก่อนเริ่มตัดไฟล์</div>
 
       <div class="summary-grid">
-        <div class="stat"><div class="stat-num" id="statRows">–</div><div class="stat-label">แถวข้อมูลใน Excel</div></div>
+        <div class="stat"><div class="stat-num" id="statRows">–</div><div class="stat-label">แถวข้อมูลใน<span class="sw-sp"> </span><span class="sw">Excel</span></div></div>
         <div class="stat"><div class="stat-num" id="statPdfPages">–</div><div class="stat-label">จำนวนหน้าใน PDF</div></div>
-        <div class="stat"><div class="stat-num" id="statExcelPages">–</div><div class="stat-label">ผลรวมหน้าใน Excel</div></div>
+        <div class="stat"><div class="stat-num" id="statExcelPages">–</div><div class="stat-label">ผลรวมหน้าใน<span class="sw-sp"> </span><span class="sw">Excel</span></div></div>
       </div>
 
       <div id="matchBanner"></div>
@@ -805,7 +873,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       </div>
     </div>
 
-    <footer class="note">ไฟล์ PDF และ Excel ของคุณไม่ถูกส่งออกไปที่ใดเลย</footer>
+    <footer class="note">ไฟล์ PDF และรายการของคุณไม่ถูกส่งออกไปที่ใดเลย</footer>
   </div>
 
   <!-- ============ VIEW: MERGE ============ -->
@@ -1003,10 +1071,36 @@ function goTo(view){
 
 const { PDFDocument } = PDFLib;
 
+/* ===== เปิด PDF แบบปลอดภัย: ถ้าไฟล์ถูกล็อก/เข้ารหัส จะปลดล็อกให้อัตโนมัติก่อน =====
+   (ไฟล์ที่ล็อกสิทธิ์ เนื้อหาข้างในถูกเข้ารหัสไว้ ถ้าตัด/รวมโดยไม่ปลดล็อกก่อน ไฟล์ที่ได้อาจเป็นหน้าว่างหรืออ่านไม่ออก) */
+async function loadPdfSmart(bytes){
+  const opts = { ignoreEncryption: true, throwOnInvalidObject: false, updateMetadata: false };
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let doc = await PDFDocument.load(u8, opts);
+  if(!doc.isEncrypted) return { doc, bytes: u8, unlocked: false };
+  if(!window.PdfUnlock || !(window.crypto && crypto.subtle)){
+    throw new Error('ไฟล์นี้ถูกล็อก และเบราว์เซอร์นี้ปลดล็อกอัตโนมัติไม่ได้ — กรุณาใช้ Chrome หรือ Edge หรือใช้เมนู "ปลดล็อก PDF" ก่อน');
+  }
+  let r;
+  try{ r = await PdfUnlock.unlockPdf(u8, { password: '' }); }
+  catch(e){
+    const m = (e && e.message) || String(e);
+    if(m === 'NEED_PASSWORD' || m === 'WRONG_PASSWORD') throw new Error('ไฟล์นี้ต้องใส่รหัสผ่านก่อนเปิด — กรุณาใช้เมนู "ปลดล็อก PDF" ใส่รหัสก่อน แล้วนำไฟล์ _unlocked มาใช้');
+    if(m === 'UNSUPPORTED_HANDLER') throw new Error('ไฟล์นี้ล็อกด้วยระบบเฉพาะ (ใบรับรองดิจิทัล/DRM) ที่ระบบนี้ปลดล็อกไม่ได้');
+    throw new Error('ไฟล์นี้ถูกล็อก และปลดล็อกอัตโนมัติไม่สำเร็จ (' + m + ')');
+  }
+  if(r.status !== 'unlocked') return { doc, bytes: u8, unlocked: false };
+  doc = await PDFDocument.load(r.bytes, opts);
+  return { doc, bytes: r.bytes, unlocked: true };
+}
+function toArabicDigits(s){
+  return String(s).replace(/[๐-๙]/g, c => String(c.charCodeAt(0) - 0x0E50)).replace(/[０-９]/g, c => String(c.charCodeAt(0) - 0xFF10));
+}
+
 /* ================= SPLIT TOOL ================= */
 (function(){
-  let pdfBytes = null, pdfDoc = null, pdfTotalPages = 0;
-  let workbook = null, excelRows = null, excelTotalPages = 0;
+  let pdfBytes = null, pdfDoc = null, pdfTotalPages = 0, pdfBaseName = '', pdfUnlocked = false;
+  let workbook = null, excelRows = null, excelTotalPages = 0, badRows = [], missingCols = [];
 
   const pdfInput = document.getElementById('pdfInput');
   const xlsxInput = document.getElementById('xlsxInput');
@@ -1044,20 +1138,18 @@ const { PDFDocument } = PDFLib;
   pdfInput.addEventListener('change', async (e)=>{
     const f = e.target.files[0];
     if(!f) return;
+    resultCard.style.display = 'none'; outputFiles = []; logRows = [];
     pdfFileName.textContent = f.name + ' — กำลังอ่านไฟล์ (ไฟล์ขนาดใหญ่อาจใช้เวลาสักครู่)...';
     upPdf = {state:'busy', name:f.name, detail:formatFileSize(f.size)}; renderSplitUpload();
-    pdfBytes = await f.arrayBuffer();
+    pdfBaseName = f.name.replace(/\.pdf$/i, '');
     try{
-      pdfDoc = await PDFDocument.load(pdfBytes, {
-        ignoreEncryption: true,     // many scanned/official PDFs are permission-locked (owner password) even with no open password — without this, loading throws
-        throwOnInvalidObject: false,
-        updateMetadata: false
-      });
+      const r = await loadPdfSmart(await f.arrayBuffer());
+      pdfDoc = r.doc; pdfBytes = r.bytes; pdfUnlocked = r.unlocked;
       pdfTotalPages = pdfDoc.getPageCount();
       pdfFileName.textContent = f.name + ' (' + pdfTotalPages + ' หน้า, ' + formatFileSize(f.size) + ')';
-      upPdf = {state:'ok', name:f.name, detail:pdfTotalPages + ' หน้า · ' + formatFileSize(f.size)};
+      upPdf = {state:'ok', name:f.name, detail:pdfTotalPages + ' หน้า · ' + formatFileSize(f.size) + (pdfUnlocked ? ' · 🔓 ไฟล์ถูกล็อก ระบบปลดล็อกให้อัตโนมัติแล้ว' : '')};
     }catch(err){
-      pdfDoc = null; pdfTotalPages = 0;
+      pdfDoc = null; pdfTotalPages = 0; pdfBytes = null;
       pdfFileName.textContent = f.name + ' — ไม่สามารถอ่านไฟล์นี้ได้: ' + err.message;
       upPdf = {state:'err', name:f.name, detail:'อ่านไฟล์ไม่ได้: ' + err.message};
     }
@@ -1068,6 +1160,7 @@ const { PDFDocument } = PDFLib;
   xlsxInput.addEventListener('change', (e)=>{
     const f = e.target.files[0];
     if(!f) return;
+    resultCard.style.display = 'none'; outputFiles = []; logRows = [];
     xlsxFileName.textContent = f.name;
     upXlsx = {state:'busy', name:f.name, detail:formatFileSize(f.size)}; renderSplitUpload();
     const reader = new FileReader();
@@ -1096,15 +1189,30 @@ const { PDFDocument } = PDFLib;
   function parseSheet(sheetName){
     const ws = workbook.Sheets[sheetName];
     const json = XLSX.utils.sheet_to_json(ws, {defval:''});
-    excelRows = []; excelTotalPages = 0;
-    json.forEach(row=>{
-      const fileName = row['ชื่อไฟล์'];
-      let pageCount = parseInt(row['จำนวนหน้า'], 10);
-      const title = String(row['ชื่อเรื่อง'] == null ? '' : row['ชื่อเรื่อง']).trim();
-      if(fileName && !isNaN(pageCount) && pageCount > 0){
-        excelRows.push({fileName: String(fileName).trim(), pageCount, title});
-        excelTotalPages += pageCount;
-      }
+    excelRows = []; excelTotalPages = 0; badRows = []; missingCols = [];
+    // หัวคอลัมน์: ตัดช่องว่างหน้า/หลังออก (กันกรณีพิมพ์ "จำนวนหน้า " มีเว้นวรรคเกิน)
+    const keyOf = (row, want) => { for(const k of Object.keys(row)){ if(String(k).replace(/\s+/g,'') === want) return k; } return null; };
+    if(json.length){
+      const allKeys = {}; json.forEach(r => Object.keys(r).forEach(k => allKeys[k] = 1));
+      ['ชื่อไฟล์','จำนวนหน้า'].forEach(c => { if(!keyOf(allKeys, c)) missingCols.push(c); });
+    }
+    json.forEach((row, i)=>{
+      const rowNum = (row.__rowNum__ != null ? row.__rowNum__ + 1 : i + 2);   // เลขแถวจริงใน Excel
+      const kName = keyOf(row,'ชื่อไฟล์'), kPage = keyOf(row,'จำนวนหน้า'), kTitle = keyOf(row,'ชื่อเรื่อง');
+      const fileName = String(kName && row[kName] != null ? row[kName] : '').trim();
+      const rawPage = kPage ? row[kPage] : '';
+      const pageText = toArabicDigits(String(rawPage == null ? '' : rawPage)).replace(/,/g,'').trim();
+      const title = String(kTitle && row[kTitle] != null ? row[kTitle] : '').trim();
+      if(!fileName && !pageText) return;                         // แถวว่าง ข้ามได้
+      let problem = '';
+      const pageCount = Number(pageText);
+      if(!fileName) problem = 'ไม่มีชื่อไฟล์';
+      else if(!pageText) problem = 'ช่องจำนวนหน้าว่าง';
+      else if(!/^\d+(\.0+)?$/.test(pageText)) problem = 'จำนวนหน้า "' + rawPage + '" ไม่ใช่ตัวเลขจำนวนเต็ม';
+      else if(pageCount <= 0) problem = 'จำนวนหน้าต้องมากกว่า 0';
+      if(problem){ badRows.push({rowNum, fileName, problem}); return; }
+      excelRows.push({fileName, pageCount, title, rowNum});
+      excelTotalPages += pageCount;
     });
   }
 
@@ -1115,13 +1223,15 @@ const { PDFDocument } = PDFLib;
     if(upXlsx && upXlsx.state === 'ok' && upXlsx.size != null){
       const rows = excelRows ? excelRows.length : 0;
       upXlsx.detail = 'ชีต "' + (sheetSelect.value || '-') + '" · ' + rows + ' แถวที่ใช้ได้ · ' + formatFileSize(upXlsx.size);
-      upXlsx.warn = rows === 0 ? 'ไม่พบแถวที่มีคอลัมน์ ชื่อไฟล์ และ จำนวนหน้า ในชีตนี้' : '';
+      upXlsx.warn = missingCols.length ? ('ไม่พบคอลัมน์ ' + missingCols.join(' และ ') + ' ในชีตนี้ (ต้องอยู่ในแถวแรกของตาราง)')
+        : badRows.length ? ('มี ' + badRows.length + ' แถวที่ข้อมูลไม่ครบหรือไม่ถูกต้อง — ดูรายละเอียดในขั้นตอนที่ 2')
+        : rows === 0 ? 'ไม่พบแถวที่มีคอลัมน์ ชื่อไฟล์ และ จำนวนหน้า ในชีตนี้' : '';
     }
     [[dropPdf, upPdf], [dropXlsx, upXlsx]].forEach(([d, s])=>{
       d.classList.remove('done','bad','busy');
       if(s) d.classList.add(s.state === 'ok' ? (s.warn ? 'bad' : 'done') : s.state === 'err' ? 'bad' : 'busy');
     });
-    const items = [['PDF', upPdf], ['Excel', upXlsx]].filter(x=>x[1]);
+    const items = [['PDF', upPdf], [srcMode === 'manual' ? 'รายการ' : 'Excel', upXlsx]].filter(x=>x[1]);
     if(!items.length){ box.hidden = true; step.classList.remove('done'); step.textContent = '1'; return; }
     const allOk = upPdf && upXlsx && upPdf.state === 'ok' && upXlsx.state === 'ok' && !upXlsx.warn;
     const anyErr = items.some(x=>x[1].state === 'err' || x[1].warn);
@@ -1129,16 +1239,205 @@ const { PDFDocument } = PDFLib;
     step.classList.toggle('done', allOk); step.textContent = allOk ? '✓' : '1';
     box.hidden = false;
     box.className = 'upbox' + (anyErr ? ' err' : anyBusy ? ' busy' : allOk ? '' : ' warn');
-    const head = anyErr ? '⚠️ มีไฟล์ที่ใช้งานไม่ได้' : anyBusy ? '⏳ กำลังอ่านไฟล์...' : allOk ? '✅ อัปโหลดเสร็จแล้วครบ 2 ไฟล์' : '✅ อัปโหลดเสร็จแล้ว 1 ไฟล์';
-    const sub = allOk ? 'ไปตรวจสอบข้อมูลในขั้นตอนที่ 2' : (!anyErr && !anyBusy) ? ('ยังขาดไฟล์ ' + (upPdf ? 'Excel' : 'PDF')) : '';
+    const head = anyErr ? '⚠️ มีไฟล์ที่ใช้งานไม่ได้' : anyBusy ? '⏳ กำลังอ่านไฟล์...' : allOk ? (srcMode === 'manual' ? '✅ ไฟล์ PDF และรายการพร้อมแล้ว' : '✅ อัปโหลดเสร็จแล้วครบ 2 ไฟล์') : '✅ อัปโหลดเสร็จแล้ว 1 ไฟล์';
+    const sub = allOk ? 'ไปตรวจสอบข้อมูลในขั้นตอนที่ 2' : (!anyErr && !anyBusy) ? (upPdf ? (srcMode === 'manual' ? 'ยังไม่ได้กรอกรายการไฟล์' : 'ยังขาดไฟล์ Excel') : 'ยังขาดไฟล์ PDF') : '';
     const icon = s => s.state === 'ok' ? (s.warn ? '⚠️' : '✅') : s.state === 'err' ? '❌' : '⏳';
     box.innerHTML = '<div class="upbox-hd">' + head + (sub ? '<span>' + sub + '</span>' : '') + '</div><ul class="upbox-list">' +
       items.map(([k, s])=>'<li>' + icon(s) + ' <b>' + k + ':</b> ' + escapeHtml(s.name) + ' <small>— ' + escapeHtml(s.warn || s.detail || '') + '</small></li>').join('') + '</ul>';
   }
 
+  /* ================= กรอกรายการเอง (ไม่ต้องใช้ Excel) ================= */
+  var srcMode = 'manual', savedUpExcel = null;
+  function SW(sp){ return srcMode === 'manual' ? 'รายการ' : (sp ? ' Excel' : 'Excel'); }
+  const splitView = document.querySelector('[data-view="split"]');
+  const srcToggle = document.getElementById('srcToggle');
+  const mBody = document.getElementById('mBody');
+  const mTotal = document.getElementById('mTotal');
+  const mNote = document.getElementById('mNote');
+  const blankRow = () => ({name:'', pages:'', touched:false, problem:''});
+  let mRows = [blankRow(), blankRow(), blankRow()];
+
+  function computeManual(){
+    excelRows = []; excelTotalPages = 0; badRows = []; missingCols = [];
+    mRows.forEach((r, i)=>{
+      r.problem = '';
+      const name = String(r.name).trim();
+      const pageText = toArabicDigits(String(r.pages)).replace(/,/g,'').trim();
+      if(!name && !pageText) return;                       // แถวว่าง ข้าม
+      const pc = Number(pageText);
+      let p = '';
+      if(!name) p = 'ยังไม่ได้ใส่ชื่อไฟล์';
+      else if(!pageText) p = 'ยังไม่ได้ใส่จำนวนหน้า';
+      else if(!/^\d+$/.test(pageText)) p = 'จำนวนหน้าต้องเป็นตัวเลขจำนวนเต็ม';
+      else if(pc <= 0) p = 'จำนวนหน้าต้องมากกว่า 0';
+      r.problem = p;
+      if(p){ badRows.push({rowNum:i+1, fileName:name, problem:p}); return; }
+      excelRows.push({fileName:name, pageCount:pc, title:'', rowNum:i+1});
+      excelTotalPages += pc;
+    });
+    upXlsx = (!excelRows.length && !badRows.length) ? null : {
+      state:'ok', name:'รายการที่กรอก',
+      detail: excelRows.length + ' ไฟล์ · รวม ' + excelTotalPages + ' หน้า',
+      warn: badRows.length ? ('มี ' + badRows.length + ' แถวที่ยังกรอกไม่ครบหรือไม่ถูกต้อง — ดูช่องกรอบแดงในตาราง') : ''
+    };
+  }
+
+  /* อัปเดตช่วงหน้า สถานะแถว และแถบสรุป โดยไม่สร้างช่องกรอกใหม่ (เคอร์เซอร์ไม่หลุด) */
+  function refreshManualView(){
+    computeManual();
+    let start = 1, broken = false;
+    [...mBody.rows].forEach((tr, i)=>{
+      const r = mRows[i], cell = tr.querySelector('.m-range');
+      const showBad = r.problem && r.touched;
+      tr.classList.toggle('bad', !!showBad);
+      tr.querySelector('.m-name').classList.toggle('need', !!showBad && !String(r.name).trim());
+      tr.querySelector('.m-pages').classList.toggle('need', !!showBad && !!String(r.name).trim());
+      tr.title = showBad ? r.problem : '';
+      cell.className = 'm-range';
+      if(!String(r.name).trim() && !String(r.pages).trim()){ cell.textContent = ''; return; }
+      if(r.problem){ broken = true; cell.textContent = showBad ? r.problem : '…'; cell.classList.add(showBad ? 'err' : 'wait'); return; }
+      if(broken){ cell.textContent = 'รอแก้แถวก่อนหน้า'; cell.classList.add('wait'); return; }
+      const pc = Number(toArabicDigits(String(r.pages)).replace(/,/g,'').trim());
+      const from = start, to = start + pc - 1; start = to + 1;
+      if(pdfTotalPages && from > pdfTotalPages){ cell.textContent = 'เกินจำนวนหน้า PDF'; cell.classList.add('over'); }
+      else if(pdfTotalPages && to > pdfTotalPages){ cell.textContent = 'หน้า ' + rng(from, pdfTotalPages) + ' (ไม่ครบ)'; cell.classList.add('over'); }
+      else cell.textContent = 'หน้า ' + rng(from, to);
+    });
+    const n = excelRows.length;
+    let cls = '', txt = 'รวม <b>' + n + '</b> ไฟล์ · <b>' + excelTotalPages + '</b> หน้า';
+    if(pdfTotalPages){
+      txt += ' &nbsp;|&nbsp; PDF มี <b>' + pdfTotalPages + '</b> หน้า';
+      if(!n && !badRows.length){ cls = ''; }
+      else if(badRows.length){ cls = 'warn'; txt += ' — ยังมีแถวที่ต้องแก้'; }
+      else if(excelTotalPages === pdfTotalPages){ cls = 'ok'; txt += ' — ✓ ตรงกันพอดี'; }
+      else if(excelTotalPages < pdfTotalPages){ cls = 'warn'; txt += ' — เหลืออีก ' + (pdfTotalPages - excelTotalPages) + ' หน้า (หน้า ' + rng(excelTotalPages + 1, pdfTotalPages) + ')'; }
+      else { cls = 'warn'; txt += ' — เกินมา ' + (excelTotalPages - pdfTotalPages) + ' หน้า'; }
+    } else txt += ' &nbsp;<span style="color:var(--ink-soft)">(ยังไม่ได้เลือก PDF)</span>';
+    mTotal.className = 'm-total' + (cls ? ' ' + cls : '');
+    mTotal.innerHTML = txt;
+  }
+
+  function buildTable(){
+    mBody.innerHTML = '';
+    mRows.forEach((r, i)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td class="m-no">' + (i+1) + '</td>' +
+        '<td><input type="text" class="m-name" placeholder="เช่น กกพ 0123-2569"></td>' +
+        '<td><input type="text" class="m-pages" inputmode="numeric" placeholder="0"></td>' +
+        '<td class="m-range"></td>' +
+        '<td class="m-act"><button type="button" class="m-ib" data-a="up" title="เลื่อนขึ้น">▲</button>' +
+        '<button type="button" class="m-ib" data-a="down" title="เลื่อนลง">▼</button>' +
+        '<button type="button" class="m-ib del" data-a="del" title="ลบแถว">✕</button></td>';
+      tr.querySelector('.m-name').value = r.name;
+      tr.querySelector('.m-pages').value = r.pages;
+      mBody.appendChild(tr);
+    });
+  }
+
+  const rowIndex = el => [...mBody.rows].indexOf(el.closest('tr'));
+  function focusCell(i, cls){ const tr = mBody.rows[i]; if(tr){ const inp = tr.querySelector(cls); inp.focus(); inp.select(); } }
+  function addRow(focus){ mRows.push(blankRow()); buildTable(); tryReveal(); if(focus) focusCell(mRows.length - 1, '.m-name'); }
+  function flash(msg){ mNote.textContent = msg; clearTimeout(flash.t); flash.t = setTimeout(()=>{ mNote.textContent = ''; }, 3500); }
+
+  mBody.addEventListener('input', e=>{
+    const i = rowIndex(e.target); if(i < 0) return;
+    if(e.target.classList.contains('m-name')) mRows[i].name = e.target.value;
+    if(e.target.classList.contains('m-pages')) mRows[i].pages = e.target.value;
+    tryReveal();
+  });
+  mBody.addEventListener('change', e=>{ const i = rowIndex(e.target); if(i >= 0){ mRows[i].touched = true; tryReveal(); } });
+  mBody.addEventListener('keydown', e=>{
+    if(e.key !== 'Enter') return;
+    const i = rowIndex(e.target); if(i < 0) return;
+    e.preventDefault();
+    mRows[i].touched = true;
+    if(e.target.classList.contains('m-name')){ focusCell(i, '.m-pages'); tryReveal(); return; }
+    if(i === mRows.length - 1) addRow(true); else { focusCell(i + 1, '.m-name'); tryReveal(); }
+  });
+  mBody.addEventListener('click', e=>{
+    const b = e.target.closest('.m-ib'); if(!b) return;
+    const i = rowIndex(b), a = b.dataset.a;
+    if(a === 'up' && i > 0) [mRows[i-1], mRows[i]] = [mRows[i], mRows[i-1]];
+    else if(a === 'down' && i < mRows.length - 1) [mRows[i+1], mRows[i]] = [mRows[i], mRows[i+1]];
+    else if(a === 'del'){ if(mRows.length > 1) mRows.splice(i, 1); else mRows[0] = blankRow(); }
+    else return;
+    buildTable(); tryReveal();
+  });
+
+  /* วางหลายแถวจาก Excel / Word / ข้อความ */
+  function parsePasted(text){
+    const lines = text.replace(/\r/g,'').replace(/\n+$/,'').split('\n');
+    const out = [];
+    lines.forEach((line, k)=>{
+      if(!line.trim()) return;
+      let name, pages;
+      const cells = line.split('\t');
+      if(cells.length >= 2){ name = cells[0]; pages = cells[1]; }
+      else {
+        const m = /^(.*\S)\s*[,，]?\s+([0-9๐-๙]+)\s*$/.exec(line) || /^(.*\S)\s*,\s*([0-9๐-๙]+)\s*$/.exec(line);
+        if(m){ name = m[1]; pages = m[2]; } else { name = line; pages = ''; }
+      }
+      name = String(name).trim(); pages = String(pages).trim();
+      // ข้ามหัวตาราง เช่น "ชื่อไฟล์  จำนวนหน้า"
+      if(k === 0 && !/^[0-9๐-๙,]+$/.test(pages) && /ชื่อ|จำนวน|หน้า|name|page/i.test(name + pages)) return;
+      out.push({name, pages, touched:true, problem:''});
+    });
+    return out;
+  }
+  mBody.addEventListener('paste', e=>{
+    const t = (e.clipboardData || window.clipboardData).getData('text');
+    if(!t) return;
+    const trimmed = t.replace(/[\r\n]+$/,'');
+    if(!/[\n\t]/.test(trimmed)) return;                       // วางข้อความธรรมดาช่องเดียว ปล่อยตามปกติ
+    e.preventDefault();
+    const i = Math.max(0, rowIndex(e.target));
+    const rows = parsePasted(t);
+    if(!rows.length) return;
+    rows.forEach((r, k)=>{ mRows[i + k] = r; });
+    // ตัดแถวว่างท้ายตารางออก แล้วเผื่อไว้ 1 แถว
+    while(mRows.length > 1 && !mRows[mRows.length-1].name && !mRows[mRows.length-1].pages) mRows.pop();
+    mRows.push(blankRow());
+    buildTable(); tryReveal();
+    flash('✓ วาง ' + rows.length + ' แถวแล้ว ตรวจช่วงหน้าในตารางได้เลย');
+  });
+
+  document.getElementById('mAdd').addEventListener('click', ()=> addRow(true));
+  document.getElementById('mClear').addEventListener('click', ()=>{
+    if(mRows.some(r => r.name || r.pages) && !confirm('ล้างรายการทั้งหมดในตาราง?')) return;
+    mRows = [blankRow(), blankRow(), blankRow()]; buildTable(); tryReveal(); focusCell(0, '.m-name');
+  });
+
+  function setSource(m){
+    if(m === srcMode) return;
+    if(srcMode === 'excel') savedUpExcel = upXlsx;
+    srcMode = m;
+    splitView.classList.toggle('mode-manual', m === 'manual');
+    splitView.classList.toggle('mode-excel', m === 'excel');
+    srcToggle.querySelectorAll('.src-opt').forEach(b => b.classList.toggle('on', b.dataset.src === m));
+    paintSW();
+    resultCard.style.display = 'none';
+    nameModeRow.style.display = 'none';
+    if(m === 'excel'){
+      upXlsx = savedUpExcel;
+      if(workbook){ sheetRow.style.display = 'block'; parseSheet(sheetSelect.value); }
+      else { excelRows = null; excelTotalPages = 0; badRows = []; missingCols = []; }
+    } else sheetRow.style.display = 'none';
+    tryReveal();
+  }
+  srcToggle.addEventListener('click', e=>{ const b = e.target.closest('.src-opt'); if(b) setSource(b.dataset.src); });
+
+  function paintSW(){ splitView.querySelectorAll('.sw').forEach(e => e.textContent = SW()); splitView.querySelectorAll('.sw-sp').forEach(e => e.textContent = srcMode === 'manual' ? '' : ' '); }
+  splitView.classList.add('mode-manual');
+  paintSW();
+  buildTable();
+  refreshManualView();
+
   function tryReveal(){
+    if(srcMode === 'manual') refreshManualView();
     renderSplitUpload();
-    if(pdfDoc && excelRows && excelRows.length > 0){
+    if(!(pdfDoc && excelRows && (excelRows.length > 0 || badRows.length > 0))) checkCard.style.display = 'none';
+    if(pdfDoc && excelRows && (excelRows.length > 0 || badRows.length > 0)){
       checkCard.style.display = 'block';
       statRows.textContent = excelRows.length;
       statPdfPages.textContent = pdfTotalPages;
@@ -1148,22 +1447,81 @@ const { PDFDocument } = PDFLib;
     if(excelRows) nameModeRow.style.display = excelRows.some(r => r.title) ? 'block' : 'none';
   }
 
+  /* วางแผนช่วงหน้าของแต่ละแถว — ถ้า PDF หมดก่อน แถวนั้นได้เท่าที่เหลือ แถวถัดไปถูกข้าม */
+  function planSplit(){
+    const plan = []; let start = 1;
+    excelRows.forEach(row=>{
+      const wantEnd = start + row.pageCount - 1;
+      if(start > pdfTotalPages){ plan.push({row, from:0, to:0, kind:'none'}); }
+      else if(wantEnd > pdfTotalPages){ plan.push({row, from:start, to:pdfTotalPages, kind:'short'}); }
+      else plan.push({row, from:start, to:wantEnd, kind:'full'});
+      start = wantEnd + 1;
+    });
+    const used = Math.min(excelTotalPages, pdfTotalPages);
+    const leftover = used < pdfTotalPages ? {from: used + 1, to: pdfTotalPages} : null;
+    return {plan, leftover};
+  }
+  const rng = (a,b) => a === b ? String(a) : a + '-' + b;
+  function leftoverName(lo){ return makeSafeName(pdfBaseName + '_หน้า' + rng(lo.from, lo.to)); }
+
   function renderMatchBanner(){
     matchBanner.innerHTML = '';
-    if(excelTotalPages === pdfTotalPages){
-      const div = document.createElement('div');
-      div.className = 'banner ok';
-      div.innerHTML = '<div><b>จำนวนหน้าตรงกัน</b> — PDF มี ' + pdfTotalPages + ' หน้า ตรงกับผลรวมใน Excel พร้อมเริ่มแยกไฟล์</div>';
-      matchBanner.appendChild(div);
-      startBtn.disabled = false;
-    } else {
-      const div = document.createElement('div');
-      div.className = 'banner warn';
-      div.innerHTML = '<div><b>จำนวนหน้าไม่ตรงกัน</b> — PDF มี ' + pdfTotalPages + ' หน้า แต่ผลรวมใน Excel เท่ากับ ' + excelTotalPages + ' หน้า หากดำเนินการต่อ แถวสุดท้ายอาจตัดหน้าเกินหรือไม่ครบ<div class="checkline"><label><input type="checkbox" id="ackCheck"> ฉันเข้าใจและต้องการดำเนินการต่อ</label></div></div>';
-      matchBanner.appendChild(div);
+    const div = document.createElement('div');
+    matchBanner.appendChild(div);
+
+    // 1) Excel มีแถวผิด → ห้ามเริ่ม จนกว่าจะแก้
+    if(missingCols.length || badRows.length){
+      div.className = 'banner err';
+      if(missingCols.length){
+        div.innerHTML = '<b>ไม่พบคอลัมน์ ' + missingCols.map(c=>'<code>'+c+'</code>').join(' และ ') + '</b> — ตรวจว่าแถวแรกของชีตเป็นหัวตาราง และสะกดตรงกับตัวอย่าง';
+      } else {
+        const show = badRows.slice(0, 10);
+        div.innerHTML = '<b>' + SW() + ' มี ' + badRows.length + ' แถวที่ข้อมูลไม่ครบหรือไม่ถูกต้อง</b> — ต้องแก้ก่อน เพราะถ้าข้ามแถวเหล่านี้ไป ไฟล์ที่อยู่ถัดลงไปจะได้หน้าผิดทั้งหมด' +
+          '<ul style="margin:8px 0 4px;padding-left:20px">' + show.map(b=>'<li>แถวที่ ' + b.rowNum + (b.fileName ? ' (' + escapeHtml(b.fileName) + ')' : '') + ': ' + escapeHtml(b.problem) + '</li>').join('') + '</ul>' +
+          (badRows.length > show.length ? '<div>…และอีก ' + (badRows.length - show.length) + ' แถว</div>' : '') +
+          '<div>' + (srcMode === 'manual' ? 'แก้ในตารางรายการด้านบน (แถวที่มีกรอบแดง)' : 'แก้ไฟล์ Excel แล้วเลือกไฟล์ใหม่อีกครั้ง') + '</div>';
+      }
       startBtn.disabled = true;
-      document.getElementById('ackCheck').addEventListener('change', (e)=>{ startBtn.disabled = !e.target.checked; });
+      return;
     }
+
+    const {plan, leftover} = planSplit();
+    // 2) ตรงกันพอดี
+    if(excelTotalPages === pdfTotalPages){
+      div.className = 'banner ok';
+      div.innerHTML = '<div><b>จำนวนหน้าตรงกัน</b> — PDF มี ' + pdfTotalPages + ' หน้า ตรงกับผลรวมใน' + SW(1) + ' จะได้ ' + plan.length + ' ไฟล์ พร้อมเริ่มแยกไฟล์</div>';
+      startBtn.disabled = false;
+      return;
+    }
+
+    // 3) Excel น้อยกว่า PDF → มีหน้าเหลือ เสนอให้เก็บเป็นไฟล์เพิ่ม
+    if(excelTotalPages < pdfTotalPages){
+      const n = leftover.to - leftover.from + 1;
+      div.className = 'banner warn';
+      div.innerHTML = '<div><b>PDF มีหน้ามากกว่าใน' + SW(1) + ' ' + n + ' หน้า</b> — PDF มี ' + pdfTotalPages + ' หน้า ผลรวมใน' + SW(1) + ' ' + excelTotalPages + ' หน้า จึงเหลือหน้า ' + rng(leftover.from, leftover.to) + ' ที่ไม่อยู่ในรายการ' +
+        '<div class="checkline"><label><input type="checkbox" id="leftoverCheck" checked> เก็บหน้าที่เหลือเป็นไฟล์เพิ่มอีก 1 ไฟล์ ชื่อ <code>' + escapeHtml(leftoverName(leftover)) + '.pdf</code></label></div>' +
+        '<div class="field-hint">ถ้าไม่ติ๊ก หน้าที่เหลือจะไม่ถูกนำออกมา · ต้องการชื่ออื่น ให้เพิ่มแถวสุดท้ายใน' + SW(1) + ' แทน</div>' +
+        '<div style="margin-top:6px">จะได้ทั้งหมด <b id="planCount">' + (plan.length + 1) + '</b> ไฟล์</div></div>';
+      startBtn.disabled = false;
+      const cb = document.getElementById('leftoverCheck');
+      cb.addEventListener('change', ()=>{ document.getElementById('planCount').textContent = plan.length + (cb.checked ? 1 : 0); });
+      return;
+    }
+
+    // 4) Excel มากกว่า PDF → แถวที่หน้าไม่พอจะได้เท่าที่เหลือ แถวที่ไม่เหลือหน้าแล้วถูกข้าม
+    const short = plan.find(p=>p.kind === 'short');
+    const none = plan.filter(p=>p.kind === 'none');
+    const made = plan.length - none.length;
+    let detail = '';
+    if(short) detail += '<li>แถวที่ ' + short.row.rowNum + ' (' + escapeHtml(short.row.fileName) + ') ' + SW() + ' ระบุ ' + short.row.pageCount + ' หน้า แต่ PDF เหลือ ' + (short.to - short.from + 1) + ' หน้า (หน้า ' + rng(short.from, short.to) + ') — จะตัดเท่าที่เหลือ</li>';
+    if(none.length) detail += '<li>' + none.length + ' แถวสุดท้าย (แถวที่ ' + none[0].row.rowNum + (none.length > 1 ? '–' + none[none.length-1].row.rowNum : '') + ') ไม่เหลือหน้าแล้ว — จะถูกข้าม</li>';
+    div.className = 'banner warn';
+    div.innerHTML = '<div><b>ผลรวมใน' + SW(1) + ' มากกว่า PDF ' + (excelTotalPages - pdfTotalPages) + ' หน้า</b> — PDF มี ' + pdfTotalPages + ' หน้า แต่ ' + SW() + ' รวม ' + excelTotalPages + ' หน้า' +
+      '<ul style="margin:8px 0 4px;padding-left:20px">' + detail + '</ul>' +
+      'จะได้ทั้งหมด <b>' + made + '</b> ไฟล์' +
+      '<div class="checkline"><label><input type="checkbox" id="ackCheck"> ฉันตรวจแล้ว ต้องการดำเนินการต่อ</label></div></div>';
+    startBtn.disabled = true;
+    document.getElementById('ackCheck').addEventListener('change', (e)=>{ startBtn.disabled = !e.target.checked; });
   }
 
   startBtn.addEventListener('click', runSplit);
@@ -1182,63 +1540,73 @@ const { PDFDocument } = PDFLib;
     logRows = []; outputFiles = [];
     downloadActions.style.display = 'none';
 
-    let startPage = 1;
-    const total = excelRows.length;
+    const {plan, leftover} = planSplit();
+    const lc = document.getElementById('leftoverCheck');
+    const jobs = plan.map(p=>({...p}));
+    if(leftover && lc && lc.checked) jobs.push({row:null, from:leftover.from, to:leftover.to, kind:'leftover'});
+    const total = jobs.length;
     const usedNames = new Set();
 
     for(let i=0; i<total; i++){
-      const row = excelRows[i];
-      const count = row.pageCount;
-      const endPage = startPage + count - 1;
-      const rangeLabel = (startPage === endPage) ? String(startPage) : (startPage + '-' + endPage);
-      let status = 'สำเร็จ', note = '-';
-      const useTitle = nameMode.value === 'number_title' && row.title;
-      let outName = makeSafeName(useTitle ? (row.fileName + '_' + truncateText(row.title, 100)) : row.fileName);
+      const job = jobs[i], row = job.row;
+      const rangeLabel = job.kind === 'none' ? '-' : rng(job.from, job.to);
+      let status = 'สำเร็จ', notes = [];
+      let outName;
+      if(row){
+        const useTitle = nameMode.value === 'number_title' && row.title;
+        outName = makeSafeName(useTitle ? (row.fileName + '_' + truncateText(row.title, 100)) : row.fileName);
+      } else {
+        outName = leftoverName(job); notes.push('หน้าที่เหลือ ซึ่งไม่อยู่ในรายการ');
+      }
       if(usedNames.has(outName.toLowerCase())){
         let k = 2;
         while(usedNames.has((outName + '_' + k).toLowerCase())) k++;
         outName = outName + '_' + k;
-        note = 'ชื่อซ้ำ จึงเติมเลขต่อท้าย';
+        notes.push('ชื่อซ้ำ จึงเติมเลขต่อท้าย');
       }
-      usedNames.add(outName.toLowerCase());
 
-      try{
-        const from = startPage - 1, to = endPage - 1;
-        if(from < 0 || to >= pdfTotalPages || from > to){
-          throw new Error('ช่วงหน้าเกินขอบเขตของ PDF');
+      if(job.kind === 'none'){
+        status = 'ข้าม';
+        notes.push('แถวที่ ' + row.rowNum + ': PDF ไม่เหลือหน้าแล้ว');
+      } else {
+        usedNames.add(outName.toLowerCase());
+        if(job.kind === 'short'){
+          status = 'ได้ไม่ครบ';
+          notes.push('แถวที่ ' + row.rowNum + ': ' + SW() + ' ระบุ ' + row.pageCount + ' หน้า แต่ PDF เหลือ ' + (job.to - job.from + 1) + ' หน้า');
         }
-        const indices = [];
-        for(let p=from; p<=to; p++) indices.push(p);
-        const newDoc = await PDFDocument.create();
-        const copiedPages = await newDoc.copyPages(pdfDoc, indices);
-        copiedPages.forEach(pg => newDoc.addPage(pg));
-        const bytes = await newDoc.save();
-        outputFiles.push({name: outName + '.pdf', bytes});
-      }catch(err){
-        status = 'ล้มเหลว';
-        note = 'ตรวจสอบข้อมูลในแถวที่ ' + (i+2) + ' (' + err.message + ')';
+        try{
+          const indices = [];
+          for(let p=job.from-1; p<=job.to-1; p++) indices.push(p);
+          const newDoc = await PDFDocument.create();
+          const copiedPages = await newDoc.copyPages(pdfDoc, indices);
+          copiedPages.forEach(pg => newDoc.addPage(pg));
+          const bytes = await newDoc.save();
+          outputFiles.push({name: outName + '.pdf', bytes});
+        }catch(err){
+          status = 'ล้มเหลว';
+          notes.push((row ? 'แถวที่ ' + row.rowNum + ': ' : '') + err.message);
+        }
       }
 
-      const entry = {time: nowTimeText(), name: outName, range: rangeLabel, status, note};
+      const entry = {time: nowTimeText(), name: outName, range: rangeLabel, status, note: notes.join(' · ') || '-'};
       logRows.push(entry);
       appendLogRow(entry);
 
-      startPage = endPage + 1;
       const pct = Math.round(((i+1)/total)*100);
       progressBar.style.width = pct + '%';
       progressText.textContent = 'กำลังแยกไฟล์ ' + (i+1) + ' / ' + total + ' — ' + outName + '.pdf';
       await new Promise(r=>setTimeout(r, 0));
     }
 
-    const successCount = logRows.filter(r=>r.status==='สำเร็จ').length;
-    progressText.textContent = 'เสร็จสิ้น — สำเร็จ ' + successCount + ' จาก ' + total + ' ไฟล์';
+    progressText.textContent = 'เสร็จสิ้น — ได้ไฟล์ทั้งหมด ' + outputFiles.length + ' ไฟล์' +
+      (outputFiles.length < total ? ' (ข้าม/ล้มเหลว ' + (total - outputFiles.length) + ' รายการ ดูหมายเหตุในตาราง)' : '');
     downloadActions.style.display = 'flex';
     startBtn.disabled = false;
   }
 
   function appendLogRow(entry){
     const tr = document.createElement('tr');
-    const pillClass = entry.status === 'สำเร็จ' ? 'ok' : 'fail';
+    const pillClass = entry.status === 'สำเร็จ' ? 'ok' : entry.status === 'ล้มเหลว' ? 'fail' : 'warn';
     tr.innerHTML = '<td>'+entry.time+'</td><td>'+escapeHtml(entry.name)+'</td><td>'+entry.range+'</td>'
       + '<td><span class="pill '+pillClass+'">'+entry.status+'</span></td><td>'+escapeHtml(entry.note)+'</td>';
     logBody.appendChild(tr);
@@ -1395,16 +1763,14 @@ const { PDFDocument } = PDFLib;
     mergeBtn.disabled = true;
     resultBanner.innerHTML = '';
     let currentFileName = '';
+    const unlockedNames = [];
     try{
       const merged = await PDFDocument.create();
       for(const entry of files){
         currentFileName = entry.file.name;
-        const bytes = await entry.file.arrayBuffer();
-        const src = await PDFDocument.load(bytes, {
-          ignoreEncryption: true,
-          throwOnInvalidObject: false,
-          updateMetadata: false
-        });
+        const r = await loadPdfSmart(await entry.file.arrayBuffer());
+        const src = r.doc;
+        if(r.unlocked) unlockedNames.push(entry.file.name);
         const pages = await merged.copyPages(src, src.getPageIndices());
         pages.forEach(p => merged.addPage(p));
       }
@@ -1416,7 +1782,8 @@ const { PDFDocument } = PDFLib;
 
       const div = document.createElement('div');
       div.className = 'banner ok';
-      div.innerHTML = '<b>เสร็จเรียบร้อยแล้ว</b> — รวม ' + files.length + ' ไฟล์เป็น "' + escapeHtml(name) + '.pdf" และเริ่มดาวน์โหลดให้แล้ว';
+      div.innerHTML = '<b>เสร็จเรียบร้อยแล้ว</b> — รวม ' + files.length + ' ไฟล์เป็น "' + escapeHtml(name) + '.pdf" และเริ่มดาวน์โหลดให้แล้ว' +
+        (unlockedNames.length ? '<div style="margin-top:6px">🔓 ไฟล์ที่ถูกล็อกและระบบปลดล็อกให้อัตโนมัติก่อนรวม: ' + unlockedNames.map(escapeHtml).join(', ') + '</div>' : '');
       resultBanner.appendChild(div);
     }catch(err){
       const div = document.createElement('div');
@@ -1717,8 +2084,9 @@ async function loadFile(f) {
   try {
     const buf = await f.arrayBuffer();
     upStatus('loading', '⏳', 'กำลังประมวลผลโครงสร้างไฟล์ ...', 0.45); await tick();
-    const doc = await PDFLib.PDFDocument.load(buf, { ignoreEncryption: true, updateMetadata: false, throwOnInvalidObject: false });
-    state.buf = buf; state.doc = doc; state.total = doc.getPageCount();
+    const lr = await loadPdfSmart(buf);
+    const doc = lr.doc;
+    state.buf = buf; state.doc = doc; state.total = doc.getPageCount(); state.unlocked = lr.unlocked;
     upStatus('loading', '⏳', 'กำลังเตรียมระบบแสดงตัวอย่างหน้า ...', 0.75); await tick();
     let pvOk = true;
     try { await openPdfjsDoc(buf); } catch (e) { console.warn('preview unavailable', e); pvOk = false; pdfDoc = null; }
@@ -1726,7 +2094,8 @@ async function loadFile(f) {
     el.fmeta.textContent = formatSize(f.size) + ' • ทั้งหมด ' + state.total.toLocaleString() + ' หน้า';
     el.prefix.value = f.name.replace(/\.pdf$/i, '');
     el.drop.classList.add('compact');
-    upStatus('ok', '✅', pvOk ? 'อัปโหลดเรียบร้อย พร้อมระบุช่วงหน้าในขั้นตอนที่ 2' : 'อัปโหลดเรียบร้อย (ไม่มีภาพตัวอย่างหน้า เพราะโหลดตัวแสดงผลจากอินเทอร์เน็ตไม่สำเร็จ แต่ยังตัดหน้าได้ตามปกติ)');
+    upStatus('ok', '✅', (pvOk ? 'อัปโหลดเรียบร้อย พร้อมระบุช่วงหน้าในขั้นตอนที่ 2' : 'อัปโหลดเรียบร้อย (ไม่มีภาพตัวอย่างหน้า เพราะโหลดตัวแสดงผลจากอินเทอร์เน็ตไม่สำเร็จ แต่ยังตัดหน้าได้ตามปกติ)') +
+      (lr.unlocked ? ' · 🔓 ไฟล์ถูกล็อก ระบบปลดล็อกให้อัตโนมัติแล้ว' : ''));
     validate(true);
     el.range.focus();
   } catch (e) {
